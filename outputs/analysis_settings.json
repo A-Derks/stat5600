@@ -1,0 +1,72 @@
+{
+  "data_sha256": "28525cc0adeb43200dc8b5fd858d184cd56f669834a3701b6c34b588ae12fe51",
+  "cutoff": "2026-10-31",
+  "modern_start": "1981-01-01",
+  "selection_metric": "pooled rolling-origin RMSE",
+  "clip_at_zero": true,
+  "selected": {
+    "name": "Ridge_p12_a10",
+    "kind": "ridge",
+    "lags": 12,
+    "alpha": 10.0
+  },
+  "locked_test_models": [
+    {
+      "name": "persistence",
+      "kind": "baseline",
+      "lags": 0,
+      "alpha": 0.0
+    },
+    {
+      "name": "ma3",
+      "kind": "baseline",
+      "lags": 0,
+      "alpha": 0.0
+    },
+    {
+      "name": "ma6",
+      "kind": "baseline",
+      "lags": 0,
+      "alpha": 0.0
+    },
+    {
+      "name": "OLS_p6",
+      "kind": "ols",
+      "lags": 6,
+      "alpha": 0.0
+    },
+    {
+      "name": "Ridge_p12_a10",
+      "kind": "ridge",
+      "lags": 12,
+      "alpha": 10.0
+    }
+  ],
+  "cv": [
+    "2012-11-01",
+    "2020-10-31"
+  ],
+  "calibration": [
+    "2020-11-01",
+    "2023-10-31"
+  ],
+  "test": [
+    "2023-11-01",
+    "2026-10-31"
+  ],
+  "bootstrap_blocks": [
+    3,
+    6,
+    12
+  ],
+  "bootstrap_repetitions": 4000,
+  "seed": 5600,
+  "coverage": 0.9,
+  "interval_radii": {
+    "OLS_p6": 35.68616166642991,
+    "Ridge_p12_a10": 35.007216121048,
+    "ma3": 37.85483870967744,
+    "ma6": 34.205913978494635,
+    "persistence": 34.36236559139783
+  }
+}

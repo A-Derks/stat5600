@@ -1,11 +1,13 @@
-"""Date-safe preparation and one-month-ahead forecasting utilities."""
+"""Helper functions"""
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
+from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 SNAPSHOT_SHA256 = "28525cc0adeb43200dc8b5fd858d184cd56f669834a3701b6c34b588ae12fe51"
 COLUMNS = ["year", "month", "day", "decimal_year", "sunspot", "station_sd", "n_obs", "definitive"]
@@ -94,3 +96,88 @@ class Spec:
 
     def as_dict(self):
         return asdict(self)
+
+
+def feature_names(spec):
+    return [f"month_lag_{i}" for i in range(1, spec.lags + 1)] + EXTRA_FEATURES
+
+
+def fit_at_origin(design, origin, spec):
+    """Only labels realized by origin can train a forecast issued at origin."""
+    origin = pd.Timestamp(origin)
+    train = design.loc[(design.target_end <= origin) & design.target.notna()]
+    if train.empty:
+        raise ValueError("No realized training labels before this forecast origin.")
+    if spec.kind == "baseline":
+        return None, train
+    estimator = LinearRegression() if spec.kind == "ols" else Ridge(alpha=spec.alpha)
+    model = make_pipeline(StandardScaler(), estimator)
+    model.fit(train[feature_names(spec)], train.target)
+    assert train.target_end.max() <= origin
+    return model, train
+
+
+def predict_at_origin(design, origin, spec):
+    origin = pd.Timestamp(origin)
+    row = design.loc[[origin]]
+    model, train = fit_at_origin(design, origin, spec)
+    raw = float(row[spec.name].iloc[0]) if spec.kind == "baseline" else float(model.predict(row[feature_names(spec)])[0])
+    return max(0.0, raw), raw, model, train
+
+
+def backtest(design, specs, target_start, target_end):
+    """Expanding-window, monthly refit; model settings remain fixed in each run."""
+    rows = design.loc[design.target_end.between(pd.Timestamp(target_start), pd.Timestamp(target_end))]
+    if rows.empty or rows.target.isna().any():
+        raise ValueError("Evaluation requires observed, complete target months.")
+    records = []
+    for origin, row in rows.iterrows():
+        for spec in specs:
+            pred, raw, _, train = predict_at_origin(design, origin, spec)
+            records.append(dict(model=spec.name, origin=origin, target_end=row.target_end,
+                                actual=float(row.target), prediction=pred, raw_prediction=raw,
+                                train_last_target=train.target_end.max(), n_train=len(train)))
+    out = pd.DataFrame(records)
+    out["error"] = out.actual - out.prediction
+    assert (out.train_last_target <= out.origin).all()
+    return out
+
+
+def score_table(predictions):
+    records = []
+    for name, frame in predictions.groupby("model", sort=False):
+        error = frame.error.to_numpy()
+        records.append(dict(model=name, n=len(error), RMSE=float(np.sqrt(np.mean(error**2))),
+                            MAE=float(np.mean(np.abs(error))), bias=float(np.mean(error)),
+                            clipped=int((frame.raw_prediction < 0).sum())))
+    return pd.DataFrame(records).set_index("model").sort_values("RMSE", kind="stable")
+
+
+def interval_radius(errors, coverage=0.90):
+    """Finite-sample absolute-error order statistic, descriptive under dependence."""
+    values = np.sort(np.abs(np.asarray(errors, dtype=float)))
+    if len(values) == 0 or not np.isfinite(values).all():
+        raise ValueError("Calibration errors must be nonempty and finite.")
+    rank = int(np.ceil((len(values) + 1) * coverage))
+    if rank > len(values):
+        raise ValueError("Too few calibration errors for the requested coverage.")
+    return float(values[rank - 1])
+
+
+def paired_block_bootstrap(errors_a, errors_b, block_length=6, repetitions=4000, seed=5600):
+    """Circular moving-block bootstrap of paired MSE differences (A minus B).
+
+    Resample contiguous months and preserve pairing. This summarizes uncertainty
+    in a fixed evaluation period; it does not recreate model selection/training.
+    """
+    a, b = np.asarray(errors_a), np.asarray(errors_b)
+    if a.shape != b.shape or a.ndim != 1 or not 1 <= block_length <= len(a):
+        raise ValueError("Require aligned error vectors and a valid block length.")
+    rng = np.random.default_rng(seed)
+    starts = rng.integers(0, len(a), size=(repetitions, int(np.ceil(len(a)/block_length))))
+    indices = (starts[:, :, None] + np.arange(block_length)) % len(a)
+    indices = indices.reshape(repetitions, -1)[:, :len(a)]
+    differences = a**2 - b**2
+    draws = differences[indices].mean(axis=1)
+    return dict(mean_difference=float(differences.mean()),
+                lower=float(np.quantile(draws, .025)), upper=float(np.quantile(draws, .975)))
