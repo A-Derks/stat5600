@@ -10,11 +10,18 @@ An analysis of whether recent sunspot history predicts the next calendar month's
 
 The helper functions are defined inside the notebook; no `src` folder is required.
 
+## Team
+
+Grace Mudd and Alysa Derks. Individual contributions are listed on the first page of the notebook.
+
 ## Install requirements
 
 ```bash
 python -m pip install -r requirements.txt
 ```
+
+Tested with Python 3.11+. The only random step is the block bootstrap, seeded with `5600`.
+The notebook verifies the data file's SHA-256 checksum before loading (see `data/README.md`).
 
 
 
