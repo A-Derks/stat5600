@@ -1,5 +1,4 @@
 {
-  "data_sha256": "28525cc0adeb43200dc8b5fd858d184cd56f669834a3701b6c34b588ae12fe51",
   "cutoff": "2026-10-31",
   "modern_start": "1981-01-01",
   "selection_metric": "pooled rolling-origin RMSE",
