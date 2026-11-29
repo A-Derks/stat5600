@@ -1,0 +1,2 @@
+comparison_status,prepared_as_of,comparison_start,comparison_end,observed_days,full_month_days,original_model,original_full_month_forecast,original_nominal_90_lower,original_nominal_90_upper,preliminary_EISN_mean,preliminary_gap_estimate_minus_forecast,official_full_month_actual
+Preliminary EISN; partial month,2026-11-29,2026-11-01,2026-11-28,28,30,Ridge_p12_a10,57.64436619137358,22.637150070325575,92.65158231242158,76.71428571428571,19.06991952291213,

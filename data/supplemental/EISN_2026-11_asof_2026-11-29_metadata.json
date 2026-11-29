@@ -1,0 +1,14 @@
+{
+  "source_url": "https://www.sidc.be/SILSO/DATA/EISN/EISN_current.txt",
+  "documentation_url": "https://www.sidc.be/SILSO/eisninfo",
+  "retrieved_at_utc": "2026-11-29T17:41:41.272910+00:00",
+  "sha256": "605fab58a5641dcbbaa397f4668080a6d52cfc51228a7771531ef8dee19af3cb",
+  "product": "Estimated International Sunspot Number (EISN), preliminary current-month product",
+  "credit": "WDC-SILSO, Royal Observatory of Belgium, Brussels",
+  "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "prepared_as_of": "2026-11-29",
+  "comparison_start": "2026-11-01",
+  "comparison_end": "2026-11-28",
+  "exclude_current_day": true,
+  "purpose": "Temporary, reproducible preliminary comparison; not the official full-month outcome"
+}
